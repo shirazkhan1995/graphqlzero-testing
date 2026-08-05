@@ -1,23 +1,17 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { gql } from './utils/graphql.js';
+import { CREATE_POST, type CreatePostResult } from './operations/post.ops.js';
+import { makePost } from './factories/post.factory.js';
 
-test('fetch a post by id with nested posts', async ({ request }) => {
-    const mutation = `mutation (
-            $input: CreatePostInput!
-        ) {
-            createPost(input: $input) {
-                id
-                title
-                body
-            }
-        }`;
-    const variables = {
-        "input": {
-            "title": "This is my post",
-            "body": "Some interesting content from my post"
-        }
-    }
-    
-    const body = await gql(request, mutation, variables)
-    console.log(JSON.stringify(body, null, 2))
+test.describe('mutation createPost', () => {
+    test('echoes the submitted input and assigns an id', async ({ request }) => {
+        // Random input from the factory, so the assertion compares against what we
+        // sent rather than a hardcoded string that rots with the fixture data.
+        const input = makePost();
+
+        const { createPost } = await gql<CreatePostResult>(request, CREATE_POST, { input });
+        expect(createPost.title).toBe(input.title);
+        expect(createPost.body).toBe(input.body);
+        expect(createPost.id).toEqual(expect.any(String));
+    });
 });
